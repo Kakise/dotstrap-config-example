@@ -1,0 +1,39 @@
+name: Validate Templates
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout dotstrap tool
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/dotstrap
+          path: dotstrap
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            dotstrap/target
+          key: ${{ runner.os }}-dotstrap-${{ hashFiles('dotstrap/Cargo.lock') }}
+
+      - name: Install dotstrap
+        run: cargo install --path dotstrap
+
+      - name: Render templates (dry run)
+        env:
+          DOTSTRAP_GITHUB_TOKEN: placeholder
+        run: dotstrap . --home "$RUNNER_TEMP/home" --dry-run --skip-brew
